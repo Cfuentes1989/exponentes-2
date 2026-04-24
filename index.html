@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Exponente: Rescate Espacial</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0b0e14;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #game-container {
+            background-color: #1a1f29;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0,255,255,0.2);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid #00d4ff;
+        }
+        h1 { color: #00d4ff; }
+        .stats { margin-bottom: 1rem; font-weight: bold; color: #ffcc00; }
+        .story { font-size: 1.1rem; margin-bottom: 1.5rem; line-height: 1.5; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button {
+            background-color: #005f73;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+        button:hover { background-color: #0a9396; }
+        .feedback { margin-top: 1rem; font-weight: bold; min-height: 1.5em; }
+        .math { font-family: 'Courier New', Courier, monospace; background: #2c3440; padding: 2px 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>🚀 Misión Exponente</h1>
+    <div class="stats">Nivel: <span id="level-name">Inicio</span> | Energía: <span id="energy">100</span>%</div>
+    <div id="game-content">
+        <p class="story" id="story-text">Tu nave ha quedado varada cerca de Júpiter. Para reiniciar los motores, debes resolver las ecuaciones de los núcleos de energía. ¿Estás listo, recluta?</p>
+        <div class="options-grid" id="options">
+            <button onclick="startGame()">¡Iniciar Misión!</button>
+        </div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+</div>
+
+<script>
+    let currentStep = 0;
+    let energy = 100;
+
+    const scenarios = [
+        {
+            level: "Núcleo de Potencia",
+            story: "El primer motor requiere estabilizar una potencia de potencia. La pantalla muestra: <span class='math'>(x<sup>5</sup>)<sup>3</sup></span>. ¿Cuál es el resultado simplificado?",
+            options: [
+                { text: "x^8", correct: false, msg: "¡Error! Sumaste en lugar de multiplicar." },
+                { text: "x^15", correct: true, msg: "¡Correcto! Se mantienen la base y se multiplican los exponentes[cite: 32, 41]." },
+                { text: "x^2", correct: false, msg: "¡Incorrecto! No se deben restar." },
+                { text: "5x^3", correct: false, msg: "¡No! Revisa la regla de la potencia." }
+            ]
+        },
+        {
+            level: "Distribución de Carga",
+            story: "El sistema de soporte vital usa un producto. Simplifica: <span class='math'>(2x)<sup>3</sup></span>",
+            options: [
+                { text: "2x^3", correct: false, msg: "Casi, olvidaste elevar el coeficiente 2." },
+                { text: "6x^3", correct: false, msg: "¡No! Es 2 al cubo, no 2 por 3." },
+                { text: "8x^3", correct: true, msg: "¡Excelente! Se eleva cada factor del producto[cite: 52, 54]." },
+                { text: "8x", correct: false, msg: "Te faltó el exponente en la x." }
+            ]
+        },
+        {
+            level: "Cámara de Combustible",
+            story: "Para abrir las válvulas, resuelve este cociente: <span class='math'>(x/5)<sup>2</sup></span>",
+            options: [
+                { text: "x^2 / 5", correct: false, msg: "El exponente también afecta al denominador." },
+                { text: "x^2 / 25", correct: true, msg: "¡Exacto! El exponente se distribuye a ambos[cite: 61, 65]." },
+                { text: "x^2 / 10", correct: false, msg: "¡Cuidado! 5 al cuadrado es 25, no 10." },
+                { text: "2x / 10", correct: false, msg: "Confundiste potencias con multiplicaciones." }
+            ]
+        },
+        {
+            level: "Escudo Térmico",
+            story: "¡Alerta! Un asteroide se acerca. El escudo solo activa si calculas: <span class='math'>(5,000,000,000)<sup>0</sup></span>",
+            options: [
+                { text: "0", correct: false, msg: "¡Falso! Todo número (no nulo) a la cero no es cero." },
+                { text: "5,000,000,000", correct: false, msg: "No, eso sería si el exponente fuera 1." },
+                { text: "1", correct: true, msg: "¡Perfecto! Cualquier base distinta de cero elevada a la cero es 1[cite: 72, 84]." },
+                { text: "Infinito", correct: false, msg: "¡Incorrecto! Sigue la regla del exponente cero." }
+            ]
+        }
+    ];
+
+    function startGame() {
+        currentStep = 0;
+        energy = 100;
+        updateScreen();
+    }
+
+    function updateScreen() {
+        const stage = scenarios[currentStep];
+        document.getElementById("level-name").innerText = stage.level;
+        document.getElementById("energy").innerText = energy;
+        document.getElementById("story-text").innerHTML = stage.story;
+        document.getElementById("feedback").innerText = "";
+        
+        const optionsDiv = document.getElementById("options");
+        optionsDiv.innerHTML = "";
+        
+        stage.options.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.innerText = opt.text;
+            btn.onclick = () => handleAnswer(opt.correct, opt.msg);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(isCorrect, message) {
+        const feedbackDiv = document.getElementById("feedback");
+        if (isCorrect) {
+            feedbackDiv.style.color = "#00ff88";
+            feedbackDiv.innerText = message;
+            setTimeout(() => {
+                currentStep++;
+                if (currentStep < scenarios.length) {
+                    updateScreen();
+                } else {
+                    winGame();
+                }
+            }, 2000);
+        } else {
+            energy -= 25;
+            feedbackDiv.style.color = "#ff4d4d";
+            feedbackDiv.innerText = message + " (-25% energía)";
+            document.getElementById("energy").innerText = energy;
+            if (energy <= 0) gameOver();
+        }
+    }
+
+    function winGame() {
+        document.getElementById("game-content").innerHTML = `
+            <h2>¡Misión Cumplida! 🏆</h2>
+            <p>Has reparado la nave usando las Leyes de los Exponentes. ¡Eres un experto en potencias!</p>
+            <button onclick="location.reload()">Jugar de nuevo</button>
+        `;
+    }
+
+    function gameOver() {
+        document.getElementById("game-content").innerHTML = `
+            <h2>Nave Perdida 🛸</h2>
+            <p>Te has quedado sin energía. Repasa las reglas de potencia de potencia y exponente cero.</p>
+            <button onclick="location.reload()">Reintentar</button>
+        `;
+    }
+</script>
+
+</body>
+</html>
+
+
+
+
